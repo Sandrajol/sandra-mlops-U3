@@ -365,3 +365,22 @@ Durante todas las etapas se aplicarán:
 - Registro de evidencias de pruebas y aprobaciones.
 
 GitHub Actions automatizará las pruebas y la entrega del software. Azure Machine Learning Pipelines coordinará los trabajos de datos y entrenamiento en infraestructura privada autorizada. Estas herramientas cumplen funciones diferentes dentro de la misma propuesta.
+
+
+## 8. Registro de cambios
+
+La comparación entre el pipeline original de la entrega 1 y la propuesta reestructurada se encuentra en [CHANGELOG.md](CHANGELOG.md).
+
+El registro identifica las decisiones conservadas, los aspectos ampliados y las nuevas prácticas de MLOps incorporadas.
+
+## 9. Documentos del repositorio
+
+| Archivo | Contenido |
+|---|---|
+| [README.md](README.md) | Propuesta del pipeline, supuestos, etapas, tecnologías y justificaciones. |
+| [diagrama_pipeline.png](diagrama_pipeline.png) | Diagrama general del proceso. |
+| [CHANGELOG.md](CHANGELOG.md) | Comparación entre la propuesta original y la reestructurada. |
+
+## 10. Propuesta original
+
+Esta entrega toma como punto de partida el [pipeline presentado en la entrega 1](https://github.com/Sandrajol/mlops-entrega-1/blob/main/pipeline.md).
