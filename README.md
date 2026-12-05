@@ -182,8 +182,153 @@ Se analizarán subgrupos pertinentes, como rangos de edad o instituciones, cuand
 
 El modelo se comparará con la referencia y con los criterios definidos antes del entrenamiento. Si no cumple, regresará a la revisión de datos o al desarrollo del modelo. Los resultados de prueba no se utilizarán para ajustar repetidamente el candidato; una nueva iteración requerirá revisar el protocolo de evaluación y disponer de una evaluación final independiente.
 
+
+
 La aprobación exigirá revisión técnica y clínica. Superar una prueba automatizada de software no equivale a demostrar validez clínica.
 
 **Tecnologías:** scikit-learn para métricas y calibración; MLflow para conservar resultados y artefactos; Markdown para el informe de evaluación y la ficha del modelo.
 
 **Salida:** candidato aprobado o rechazado, con evidencia, limitaciones y decisión documentada.
+
+
+### 5.7. Registro y empaquetado del modelo aprobado
+
+**Responsables:** ciencia de datos y equipo de MLOps.
+
+Cada candidato aprobado se registrará con un identificador de versión. Se conservarán:
+
+- El modelo y las transformaciones de entrada.
+- Las enfermedades habilitadas y el orden de sus etiquetas.
+- Los umbrales de decisión por enfermedad.
+- El esquema de entrada y salida.
+- Las versiones de los datos, código y dependencias.
+- Las métricas, limitaciones y aprobaciones técnica y clínica.
+
+**Tecnologías:** MLflow Model Registry para registrar versiones; Docker para empaquetar el servicio; GitHub Container Registry (GHCR) para almacenar las imágenes.
+
+MLflow se alojará en un entorno privado con autenticación, una base de datos PostgreSQL para metadatos y almacenamiento privado para artefactos. Sus permisos limitarán quién puede registrar o promover versiones.
+
+La imagen Docker incluirá la aplicación, las dependencias y una versión concreta del modelo. Se identificará mediante una etiqueta de versión y su digest. No se utilizará únicamente una etiqueta mutable como `latest` para decidir qué versión desplegar.
+
+Las imágenes que incorporen modelos derivados de datos clínicos se mantendrán privadas y sujetas a la revisión institucional correspondiente.
+
+**Justificación:** el registro conecta cada modelo con su evidencia de evaluación. El contenedor permite distribuir el mismo entorno probado y recuperar una versión anterior.
+
+**Salida:** modelo registrado e imagen identificable y reproducible.
+
+### 5.8. Integración continua y pruebas automatizadas
+
+**Responsable:** equipo de desarrollo y MLOps.
+
+Los cambios se realizarán en ramas y se integrarán mediante pull requests. La rama principal estará protegida y exigirá que las comprobaciones obligatorias finalicen correctamente.
+
+**Tecnologías:** GitHub, GitHub Actions y pytest.
+
+Ante cada pull request se ejecutarán:
+
+1. Pruebas unitarias de validación de entradas y transformaciones.
+2. Pruebas de compatibilidad entre el esquema de datos y el modelo.
+3. Pruebas de la API y de sus respuestas ante entradas inválidas.
+4. Pruebas de integración para comprobar que la aplicación carga el modelo y genera una salida con las etiquetas y versiones esperadas.
+5. Construcción de la imagen Docker y prueba básica de funcionamiento.
+
+Las pruebas utilizarán ejemplos sintéticos sin información de pacientes. Las comprobaciones con datos clínicos se ejecutarán en infraestructura privada autorizada, mediante procesos separados de los ejecutores públicos.
+
+Cuando una comprobación obligatoria falle, se bloqueará la integración hasta corregirla.
+
+**Justificación:** las pruebas detectan errores de software antes de publicar una versión. Se mantienen separadas de la evaluación clínica del modelo, que requiere sus propios datos y criterios de aprobación.
+
+**Salida:** cambio revisado, probado y apto para integrarse.
+
+### 5.9. Entrega y despliegue controlado
+
+**Responsables:** MLOps y responsable de aprobación.
+
+Al integrar cambios en la rama principal, GitHub Actions repetirá las pruebas y construirá una imagen candidata. La imagen se publicará en GHCR y se desplegará primero en un entorno de pruebas.
+
+Se comprobarán la carga del modelo, la respuesta de la API, la autenticación, la versión desplegada y el funcionamiento del registro de eventos.
+
+La promoción al entorno de uso requerirá aprobación humana y evidencia de que tanto el software como el modelo cumplen los criterios correspondientes. La integración de código no provocará automáticamente la aprobación clínica ni el reentrenamiento.
+
+#### Alternativa A: ejecución local
+
+El médico utilizará una aplicación Flask empaquetada con Docker. El servicio se ejecutará mediante Gunicorn dentro del contenedor y se expondrá únicamente en la interfaz local del equipo.
+
+La interfaz y el modelo funcionarán sin depender de una conexión permanente a la nube. La instalación local requerirá un equipo institucional autorizado, almacenamiento protegido y acceso limitado a sus usuarios.
+
+La viabilidad se comprobará midiendo memoria, tamaño de la imagen y tiempo de respuesta en el equipo objetivo. Si los recursos son insuficientes, se utilizará la alternativa en la nube.
+
+#### Alternativa B: servicio en la nube
+
+La misma aplicación se desplegará en Azure Container Apps, con acceso HTTPS y autenticación mediante Microsoft Entra ID. El médico accederá desde una interfaz web y no necesitará instalar el modelo.
+
+El servicio validará las entradas antes de ejecutar la inferencia. Las solicitudes inválidas se rechazarán con un mensaje claro.
+
+La API devolverá las estimaciones de las enfermedades habilitadas, la versión del modelo y los avisos sobre sus limitaciones. Los casos fuera del alcance definido se identificarán mediante reglas explícitas; no se presupone que el modelo pueda detectar todas las situaciones desconocidas.
+
+**Tecnologías:** Flask, Gunicorn, Docker, GHCR, Azure Container Apps y Microsoft Entra ID.
+
+**Justificación:** Container Apps permite ejecutar el contenedor sin administrar directamente máquinas virtuales. Se reutiliza el empaquetado local y se evita introducir varias plataformas de nube para resolver el mismo problema.
+
+Se configurarán recursos y límites de escalado según pruebas de carga. Si se permite escalar a cero, se medirá el efecto del arranque en frío; cuando no cumpla la latencia acordada, se mantendrá una réplica activa, considerando su costo.
+
+La elección definitiva entre ejecución local y nube dependerá de recursos, conectividad, permisos y costos de la institución.
+
+**Salida:** versión verificada y accesible para los usuarios autorizados.
+
+### 5.10. Monitoreo del servicio, los datos y el modelo
+
+**Responsables:** MLOps, ciencia de datos y equipo médico.
+
+El monitoreo cubrirá tres niveles:
+
+| Nivel | Qué se supervisará | Acción ante una alerta |
+|---|---|---|
+| Servicio | Disponibilidad, errores, latencia y consumo de recursos. | Revisar infraestructura, configuración y aplicación. |
+| Datos | Valores faltantes, entradas inválidas y cambios en la distribución de variables. | Investigar cambios en la fuente o en la población atendida. |
+| Modelo | Sensibilidad, precisión y otras métricas por enfermedad cuando se obtengan diagnósticos confirmados. | Revisar el desempeño con el equipo médico y decidir si corresponde restringir, retirar o actualizar una versión. |
+
+Los cambios en los datos de entrada no demuestran por sí solos una pérdida de desempeño. El desempeño clínico se evaluará cuando existan etiquetas confirmadas y suficientes casos.
+
+**Tecnologías:** Azure Monitor y Log Analytics para el servicio en la nube; tareas programadas en Python y reportes de Evidently para comparar distribuciones y revisar desempeño.
+
+En instalaciones locales se generarán registros y reportes protegidos dentro del entorno institucional. Su transferencia requerirá autorización y un canal seguro.
+
+Se registrarán identificador de solicitud, fecha, versión del modelo, estado y tiempo de respuesta. Los registros operativos no incluirán nombres ni texto clínico libre.
+
+Cuando sea necesario conservar entradas, predicciones y diagnósticos para evaluar el modelo, se almacenarán por separado en un repositorio clínico restringido, con identificadores seudónimos y una política de conservación.
+
+Los umbrales de alerta se acordarán antes de habilitar el servicio. Se documentarán la métrica, el valor que activa la alerta, la ventana temporal, el mínimo de observaciones y el responsable de atenderla.
+
+**Justificación:** separar fallas del servicio, cambios en los datos y errores del modelo permite investigar la causa antes de tomar medidas.
+
+**Salida:** paneles, reportes y alertas con responsables definidos.
+
+### 5.11. Reentrenamiento, actualización y recuperación
+
+**Responsables:** ciencia de datos, MLOps y equipo médico.
+
+El reentrenamiento podrá proponerse ante:
+
+- Nuevos datos autorizados con diagnósticos confirmados.
+- Deterioro de métricas que incumpla los criterios establecidos.
+- Cambios relevantes en la población o en las fuentes de datos.
+- Incorporación de nuevas enfermedades, previa revisión del alcance.
+
+Una alerta abrirá una revisión; no sustituirá automáticamente el modelo.
+
+El proceso de actualización volverá a las etapas de validación de datos, preparación, entrenamiento y evaluación. El candidato se comparará con la versión vigente y requerirá nuevas aprobaciones antes de desplegarse.
+
+**Tecnologías:** DVC para reconstruir datos, MLflow para comparar versiones y Azure Machine Learning Pipelines para ejecutar las etapas de entrenamiento como trabajos conectados y trazables.
+
+Las ejecuciones de entrenamiento se realizarán en infraestructura privada autorizada. GitHub Actions coordinará las comprobaciones de software y la entrega del servicio; Azure Machine Learning Pipelines coordinará los trabajos con datos clínicos.
+
+Para autenticar la automatización con Azure se utilizará identidad federada mediante OpenID Connect, con permisos mínimos, evitando almacenar credenciales permanentes en el repositorio.
+
+Si una versión desplegada presenta una falla, se podrá restaurar el digest de la imagen anterior y su configuración compatible. Antes del primer despliegue se ensayará este procedimiento en el entorno de pruebas.
+
+Si no existe una versión anterior segura, se suspenderá el servicio y se informará a los usuarios autorizados.
+
+**Justificación:** una actualización debe demostrar que mejora o mantiene el desempeño requerido. Conservar versiones permite recuperar el servicio ante errores.
+
+**Salida:** nueva versión aprobada, continuidad de la versión vigente o retirada controlada del servicio.
