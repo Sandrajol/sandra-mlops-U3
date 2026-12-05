@@ -338,25 +338,7 @@ Si no existe una versión anterior segura, se suspenderá el servicio y se infor
 
 **Figura 1. Pipeline propuesto para desarrollar, entregar y mantener el sistema de apoyo médico.**
 
-```mermaid
-flowchart TD
-    A["1. Definición clínica y datos autorizados"] --> B["2. Calidad, versionado y preparación"]
-    B --> C["3. Entrenamiento y evaluación por enfermedad"]
-    C --> D{"¿Aprobación técnica y clínica?"}
-    D -->|No| B
-    D -->|Sí| E["4. Registro del modelo aprobado"]
-    E --> F["5. PR, pruebas y construcción de imagen"]
-    F --> G{"¿Verificación y entrega aprobadas?"}
-    G -->|No: corregir| F
-    G -->|Sí| H["6. Despliegue de versión identificada"]
-    H --> I["Local: Docker"]
-    H --> J["Nube: Azure Container Apps"]
-    I --> K["7. Uso médico y monitoreo"]
-    J --> K
-    K --> L["8. Revisión humana"]
-    L -->|Actualizar datos o modelo| B
-    L -->|Recuperar versión segura| H
-```
+![Diagrama general del pipeline de MLOps](diagrama_pipeline.png)
 
 ### 6.1. Cómo interpretar el diagrama
 
