@@ -340,44 +340,22 @@ Si no existe una versión anterior segura, se suspenderá el servicio y se infor
 
 ```mermaid
 flowchart TD
-    A["Definición clínica y criterios de aceptación"] --> B["Obtención autorizada y protección de datos"]
-    B --> C["Validación de calidad y versionado con DVC"]
-    C --> D{"¿Datos válidos y suficientes?"}
-    D -->|No| E["Corregir datos o recopilar casos confirmados"]
-    E --> B
-    D -->|Sí| F["Separación por paciente y preparación"]
-    F --> G["Entrenamiento y experimentos con MLflow"]
-    G --> H["Evaluación por enfermedad en prueba reservada"]
-    H --> I{"¿Cumple criterios técnicos y clínicos?"}
-    I -->|No| J["Revisar datos, modelo y protocolo de evaluación"]
-    J --> C
-    I -->|Sí| K["Aprobación y registro del modelo en MLflow"]
-
-    K --> L["Integración del modelo aprobado en una rama"]
-    L --> M["Pull request y pruebas con GitHub Actions"]
-    M --> N{"¿Pruebas y revisión aprobadas?"}
-    N -->|No| O["Corregir código o integración"]
-    O --> L
-    N -->|Sí| P["Merge a main, repetir pruebas y construir imagen"]
-    P --> Q{"¿Pruebas y construcción correctas?"}
-    Q -->|No| O
-    Q -->|Sí| R["Publicar imagen privada en GHCR por versión y digest"]
-    R --> S["Desplegar y verificar en entorno de pruebas"]
-    S --> T{"¿Verificación y aprobación de entrega?"}
-    T -->|No| O
-    T -->|Sí| U{"Modalidad de ejecución"}
-
-    U -->|Local| V["Flask y Gunicorn en Docker en equipo autorizado"]
-    U -->|Nube| W["Azure Container Apps con HTTPS y autenticación"]
-    V --> X["Uso por el médico y monitoreo"]
-    W --> X
-
-    X --> Y["Revisión de alertas y diagnósticos confirmados"]
-    Y --> Z{"Decisión del equipo responsable"}
-    Z -->|Continuar| X
-    Z -->|Actualizar con datos autorizados| B
-    Z -->|Falla de la versión| AA["Restaurar versión anterior segura o suspender"]
-    AA --> Y
+    A["1. Definición clínica y datos autorizados"] --> B["2. Calidad, versionado y preparación"]
+    B --> C["3. Entrenamiento y evaluación por enfermedad"]
+    C --> D{"¿Aprobación técnica y clínica?"}
+    D -->|No| B
+    D -->|Sí| E["4. Registro del modelo aprobado"]
+    E --> F["5. PR, pruebas y construcción de imagen"]
+    F --> G{"¿Verificación y entrega aprobadas?"}
+    G -->|No: corregir| F
+    G -->|Sí| H["6. Despliegue de versión identificada"]
+    H --> I["Local: Docker"]
+    H --> J["Nube: Azure Container Apps"]
+    I --> K["7. Uso médico y monitoreo"]
+    J --> K
+    K --> L["8. Revisión humana"]
+    L -->|Actualizar datos o modelo| B
+    L -->|Recuperar versión segura| H
 ```
 
 ### 6.1. Cómo interpretar el diagrama
