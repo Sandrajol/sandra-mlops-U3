@@ -332,3 +332,76 @@ Si no existe una versión anterior segura, se suspenderá el servicio y se infor
 **Justificación:** una actualización debe demostrar que mejora o mantiene el desempeño requerido. Conservar versiones permite recuperar el servicio ante errores.
 
 **Salida:** nueva versión aprobada, continuidad de la versión vigente o retirada controlada del servicio.
+
+
+## 6. Diagrama general del pipeline
+
+**Figura 1. Pipeline propuesto para desarrollar, entregar y mantener el sistema de apoyo médico.**
+
+```mermaid
+flowchart TD
+    A["Definición clínica y criterios de aceptación"] --> B["Obtención autorizada y protección de datos"]
+    B --> C["Validación de calidad y versionado con DVC"]
+    C --> D{"¿Datos válidos y suficientes?"}
+    D -->|No| E["Corregir datos o recopilar casos confirmados"]
+    E --> B
+    D -->|Sí| F["Separación por paciente y preparación"]
+    F --> G["Entrenamiento y experimentos con MLflow"]
+    G --> H["Evaluación por enfermedad en prueba reservada"]
+    H --> I{"¿Cumple criterios técnicos y clínicos?"}
+    I -->|No| J["Revisar datos, modelo y protocolo de evaluación"]
+    J --> C
+    I -->|Sí| K["Aprobación y registro del modelo en MLflow"]
+
+    K --> L["Integración del modelo aprobado en una rama"]
+    L --> M["Pull request y pruebas con GitHub Actions"]
+    M --> N{"¿Pruebas y revisión aprobadas?"}
+    N -->|No| O["Corregir código o integración"]
+    O --> L
+    N -->|Sí| P["Merge a main, repetir pruebas y construir imagen"]
+    P --> Q{"¿Pruebas y construcción correctas?"}
+    Q -->|No| O
+    Q -->|Sí| R["Publicar imagen privada en GHCR por versión y digest"]
+    R --> S["Desplegar y verificar en entorno de pruebas"]
+    S --> T{"¿Verificación y aprobación de entrega?"}
+    T -->|No| O
+    T -->|Sí| U{"Modalidad de ejecución"}
+
+    U -->|Local| V["Flask y Gunicorn en Docker en equipo autorizado"]
+    U -->|Nube| W["Azure Container Apps con HTTPS y autenticación"]
+    V --> X["Uso por el médico y monitoreo"]
+    W --> X
+
+    X --> Y["Revisión de alertas y diagnósticos confirmados"]
+    Y --> Z{"Decisión del equipo responsable"}
+    Z -->|Continuar| X
+    Z -->|Actualizar con datos autorizados| B
+    Z -->|Falla de la versión| AA["Restaurar versión anterior segura o suspender"]
+    AA --> Y
+```
+
+### 6.1. Cómo interpretar el diagrama
+
+El flujo comienza con la definición del problema clínico y continúa con la obtención, validación y preparación de los datos. Los pacientes se mantienen separados entre entrenamiento, validación y prueba.
+
+La suficiencia de datos se revisa por enfermedad. Las enfermedades sin evidencia suficiente quedan excluidas de las salidas habilitadas; el resto del pipeline puede continuar para las enfermedades que sí cumplan los requisitos.
+
+Los candidatos deben superar una evaluación técnica y clínica antes de registrarse como modelos aprobados. Cuando se revisa un candidato después de evaluar sus resultados en prueba, se actualiza el protocolo para conservar una evaluación final independiente.
+
+La integración y entrega del servicio incorporan pruebas de software, revisión mediante pull requests, construcción de una imagen identificable y verificación en un entorno de pruebas. Un modelo aprobado no evita que el software deba superar sus propias comprobaciones.
+
+La modalidad local y la modalidad en la nube son alternativas de despliegue. No se requiere implementar ambas para utilizar la solución.
+
+El monitoreo genera información para una revisión humana. Las alertas no activan automáticamente el reemplazo del modelo: el equipo decide si continúa operando, inicia una actualización, recupera una versión anterior o suspende el servicio.
+
+### 6.2. Controles transversales
+
+Durante todas las etapas se aplicarán:
+
+- Acceso restringido a datos y artefactos sensibles.
+- Trazabilidad de datos, código, configuración y modelos.
+- Documentación de responsables, decisiones y limitaciones.
+- Gestión de secretos fuera del código y del repositorio.
+- Registro de evidencias de pruebas y aprobaciones.
+
+GitHub Actions automatizará las pruebas y la entrega del software. Azure Machine Learning Pipelines coordinará los trabajos de datos y entrenamiento en infraestructura privada autorizada. Estas herramientas cumplen funciones diferentes dentro de la misma propuesta.
