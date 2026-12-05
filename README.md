@@ -366,6 +366,60 @@ Durante todas las etapas se aplicarán:
 
 GitHub Actions automatizará las pruebas y la entrega del software. Azure Machine Learning Pipelines coordinará los trabajos de datos y entrenamiento en infraestructura privada autorizada. Estas herramientas cumplen funciones diferentes dentro de la misma propuesta.
 
+## 7. Tecnologías propuestas y justificación
+
+La arquitectura utiliza Python como lenguaje principal y Azure como proveedor de nube de referencia. GitHub conserva el código y la documentación; los datos clínicos y los artefactos sensibles permanecen en entornos privados autorizados.
+
+Estas tecnologías forman parte de la propuesta de implementación. Su inclusión no significa que estén instaladas o desplegadas en este repositorio.
+
+| Etapa o necesidad | Tecnología | Función y justificación |
+|---|---|---|
+| Documentación y control de cambios | Markdown y GitHub | Conservar requisitos, decisiones y documentación junto al código. Las ramas y los pull requests permiten revisar los cambios. |
+| Almacenamiento de datos | Azure Blob Storage privado | Separar datos originales, validados y preparados con acceso restringido y políticas de conservación. |
+| Identidad y permisos | Microsoft Entra ID y Azure RBAC | Autenticar usuarios y servicios y asignar los permisos mínimos necesarios. |
+| Procesamiento y calidad | Python, pandas y Pandera | Preparar datos tabulares y comprobar esquemas, tipos, rangos y reglas de calidad. |
+| Versionado de datos | DVC con almacenamiento remoto privado | Identificar y reconstruir los conjuntos utilizados sin publicar datos clínicos en GitHub. |
+| Transformaciones y modelos | scikit-learn | Construir pipelines de preparación y comparar regresión logística y bosque aleatorio mediante un clasificador por enfermedad. |
+| Experimentos y registro de modelos | MLflow Tracking y Model Registry | Relacionar modelos con parámetros, métricas, datos, código y evidencias de aprobación. |
+| Persistencia de MLflow | PostgreSQL y almacenamiento privado de artefactos | Conservar los metadatos de los experimentos y los archivos de los modelos de forma separada y controlada. |
+| Orquestación del entrenamiento | Azure Machine Learning Pipelines | Conectar los trabajos de validación, preparación, entrenamiento y evaluación con entradas y salidas identificables. |
+| Pruebas de software | pytest | Verificar validaciones, transformaciones, API e integración con el modelo. |
+| Integración y entrega continuas | GitHub Actions | Ejecutar comprobaciones ante pull requests y automatizar la construcción y entrega del servicio. |
+| Empaquetado | Docker | Distribuir aplicación, dependencias y modelo en un entorno consistente. |
+| Registro de imágenes | GitHub Container Registry privado | Conservar imágenes por versión y digest para desplegar y recuperar versiones concretas. |
+| Interfaz e inferencia | Flask y Gunicorn | Reutilizar la base de la aplicación anterior y atender solicitudes mediante un servidor WSGI. |
+| Despliegue en la nube | Azure Container Apps | Ejecutar el contenedor con recursos y escalado configurables sin administrar directamente máquinas virtuales. |
+| Observabilidad del servicio | Azure Monitor y Log Analytics | Consultar errores, latencia, disponibilidad y consumo de recursos del despliegue en Azure. |
+| Seguimiento de datos y desempeño | Python y Evidently | Generar reportes sobre distribuciones y métricas cuando existan diagnósticos confirmados suficientes. |
+| Autenticación de automatizaciones | OpenID Connect e identidad federada | Permitir el acceso de GitHub Actions a Azure con permisos limitados y sin credenciales permanentes en el repositorio. |
+
+### 7.1. Arquitectura inicial y crecimiento
+
+Se propone comenzar con datos tabulares y procesamiento por lotes para el entrenamiento. La aplicación realizará inferencias cuando el médico envíe una solicitud.
+
+No se incorpora inicialmente Spark porque todavía no existe evidencia de un volumen de datos que requiera procesamiento distribuido. Si las mediciones muestran que el procesamiento elegido resulta insuficiente, se revisará esta decisión.
+
+Se propone una aplicación modular, sin dividirla inicialmente en múltiples microservicios, para reducir los componentes que deben desplegarse y mantenerse.
+
+Se escoge Azure Container Apps para reutilizar la imagen Docker. La alternativa local permite ejecutar esa misma aplicación en un equipo autorizado, siempre que disponga de recursos suficientes.
+
+GitHub Actions coordina las pruebas y la entrega del software. Azure Machine Learning Pipelines coordina los trabajos de entrenamiento con datos clínicos en infraestructura privada autorizada.
+
+### 7.2. Condiciones de viabilidad
+
+Antes de implementar la propuesta se deberán comprobar:
+
+- Disponibilidad de datos autorizados y etiquetas confiables.
+- Cantidad suficiente de casos por enfermedad.
+- Acceso institucional a los servicios privados necesarios.
+- Permisos para descargar las imágenes privadas desde el entorno de despliegue.
+- Memoria, almacenamiento y latencia en el equipo local o en la nube.
+- Presupuesto de cómputo, almacenamiento, monitoreo y transferencia de datos.
+- Disponibilidad de responsables para revisar alertas y aprobar cambios.
+
+Si estas condiciones no se cumplen, se ajustará el alcance antes de habilitar el sistema.
+
+La automatización reducirá tareas repetitivas. Las decisiones clínicas, la aprobación de modelos y la promoción al entorno de uso conservarán revisión humana.
 
 ## 8. Registro de cambios
 
